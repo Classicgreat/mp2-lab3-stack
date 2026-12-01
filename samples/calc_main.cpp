@@ -5,13 +5,22 @@
 using namespace std;
 
 int main() {
-  cout << "Enter math str: ";
-  string expr;
-  getline(cin, expr);
+  Calculator c;
+  std::string line;
+  c.SetVar("x", 10);
+  while (true) {
+    std::cout << "Enter math str: ";
+    if (!std::getline(std::cin, line) || line.empty())
+      break;
 
-  Calculator calc;
-  calc.SetInfix(expr);
-
-  cout << "Result: " << calc.CalcPostfix() << "\n";
-  return 0;
+    try {
+      c.SetInfix(line);
+      double res = c.Calc();
+      std::cout << "Result: " << res << "\n";
+    } catch (const std::string &e) {
+      std::cerr << "Error: " << e << "\n";
+    } catch (const char *e) {
+      std::cerr << "Error: " << e << "\n";
+    }
+  }
 }
