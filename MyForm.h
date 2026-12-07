@@ -11,11 +11,92 @@ namespace CppWinForm1 {
 	using namespace System::Data;
 	using namespace System::Drawing;
 
+	public ref class GraphicsForm : public Form
+	{
+	private:
+		array<PointF>^ points;
+		Pen^ pen;
+
+	public:
+
+		GraphicsForm(array<PointF>^ pts)
+		{
+			points = pts;
+			Width = 600;
+			Height = 400;
+			Text = "График";
+			DoubleBuffered = true;
+
+			Paint += gcnew PaintEventHandler(this, &GraphicsForm::OnPaint);
+			FormClosing += gcnew FormClosingEventHandler(this, &GraphicsForm::OnClosing);
+		}
+
+		void SetData(array<PointF>^ pts)
+		{
+			points = pts;
+			Invalidate();   // просим систему перерисовать окно
+		}
+
+	private:
+		void OnPaint(Object^ sender, PaintEventArgs^ e)
+		{
+			Graphics^ g = e->Graphics;
+			g->SmoothingMode = System::Drawing::Drawing2D::SmoothingMode::AntiAlias;
+
+			int margin = 40; // отступы от краёв окна
+			int plotW = ClientSize.Width - 2 * margin;
+			int plotH = ClientSize.Height - 2 * margin;
+
+			// Найдём диапазон данных
+			float minX = points[0].X, maxX = points[0].X;
+			float minY = points[0].Y, maxY = points[0].Y;
+			for each (PointF p in points)
+			{
+				if (p.X < minX) minX = p.X;
+				if (p.X > maxX) maxX = p.X;
+				if (p.Y < minY) minY = p.Y;
+				if (p.Y > maxY) maxY = p.Y;
+			}
+			if (maxX == minX) maxX = minX + 1;
+			if (maxY == minY) maxY = minY + 1;
+
+			// Оси
+			Pen^ axisPen = gcnew Pen(Color::Gray, 1);
+			g->DrawLine(axisPen, margin, ClientSize.Height - margin,
+				ClientSize.Width - margin, ClientSize.Height - margin);
+			g->DrawLine(axisPen, margin, margin,
+				margin, ClientSize.Height - margin);
+			delete axisPen;
+
+			if (points->Length < 2) return;
+
+			// Переводим данные в экранные координаты
+			// (Y экрана растёт вниз, поэтому инвертируем)
+			array<PointF>^ screen = gcnew array<PointF>(points->Length);
+			for (int i = 0; i < points->Length; i++)
+			{
+				screen[i].X = margin + (points[i].X - minX) / (maxX - minX) * plotW;
+				screen[i].Y = ClientSize.Height - margin
+					- (points[i].Y - minY) / (maxY - minY) * plotH;
+			}
+
+			pen = gcnew Pen(Color::Blue, 2);
+			g->DrawLines(pen, screen);   // ломаная через все точки
+			delete pen;
+		}
+		void OnClosing(Object^ sender, FormClosingEventArgs^ e)
+		{
+			e->Cancel = true;
+			Hide();
+		}
+	};
+
 	/// <summary>
 	/// Summary for MyForm
 	/// </summary>
 	public ref class MyForm : public System::Windows::Forms::Form
 	{
+		GraphicsForm^ gf = gcnew GraphicsForm();
 	public:
 		MyForm(void) : c(new Calculator())
 		{
@@ -28,7 +109,6 @@ namespace CppWinForm1 {
 		/// </summary>
 		~MyForm()
 		{
-			delete c;
 			if (components)
 			{
 				delete components;
@@ -128,7 +208,6 @@ namespace CppWinForm1 {
 			this->Text = L"MyForm";
 			this->ResumeLayout(false);
 			this->PerformLayout();
-
 		}
 #pragma endregion
 	void show_result() {
@@ -155,31 +234,43 @@ namespace CppWinForm1 {
 	}
 	private: System::Void equals_Click(System::Object^ sender, System::EventArgs^ e) {
 		show_result();
+		//Pen^ p = gcnew Pen(Color::Red, 10);
+		//Graphics g = e.Graphics;
+		//gr->DrawLine(p, 20, 20, 30, 300);
+			int n = 100;
+			array<PointF>^ pts = gcnew array<PointF>(n);
+			for (int i = 0; i < n; i++)
+			{
+				float x = i * 0.1f;
+				pts[i] = PointF(x, (float)Math::Sin(x));
+			}
+
+			if (gf == nullptr)
+				gf = gcnew GraphicsForm(pts);
+			gf->Show();
+
+		gf->Show();
 	}
 
 	private: System::Void addPeremButton_Click(System::Object^ sender, EventArgs^ e)
 	{
-		int y = addButton->Location.Y;   // строка, где сейчас стоит кнопка
+		int y = addButton->Location.Y;
 
-		// Поле для имени переменной
 		TextBox^ nameBox = gcnew TextBox();
 		nameBox->Name = "nameBox" + rowY;
 		nameBox->Location = Point(10, y);
-		//nameBox->Size = Size(100, 20);
+		nameBox->Size = System::Drawing::Size(100, 20);
 
-		// Поле для значения — горизонтально справа от первого
 		TextBox^ valueBox = gcnew TextBox();
 		valueBox->Name = "valueBox" + rowY;
 		valueBox->Location = Point(115, y);
-		//valueBox->Size = Size(100, 20);
+		valueBox->Size = System::Drawing::Size(100, 20);
 
-		// Кнопка-галочка справа от полей
 		Button^ okButton = gcnew Button();
 		okButton->Text = "ok";
 		okButton->Location = Point(220, y);
-		//okButton->Size = Size(35, 25);
+		okButton->Size = System::Drawing::Size(35, 25);
 
-		// Каждой галочке передаём СВОЮ пару полей через Tag
 		array<TextBox^>^ pair = gcnew array<TextBox^>(2);
 		pair[0] = nameBox;
 		pair[1] = valueBox;
@@ -191,7 +282,6 @@ namespace CppWinForm1 {
 		this->Controls->Add(valueBox);
 		this->Controls->Add(okButton);
 
-		// Смещаем кнопку спавна ниже — следующая строка появится там
 		addButton->Location = Point(addButton->Location.X, y + 30);
 		rowY = y + 30;
 	}
@@ -221,6 +311,5 @@ namespace CppWinForm1 {
 
 			   c->SetVar(msclr::interop::marshal_as<std::string>(name), num);
 		   }
-
 };
 }
