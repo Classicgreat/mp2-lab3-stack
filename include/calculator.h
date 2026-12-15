@@ -1,6 +1,7 @@
 #ifndef CALCULATOR
 #define CALCULATOR
 
+#include "../thirdparty/mp2-lab5-list/include/list.hpp"
 #include "Container.h"
 #include "stack.h"
 #include <cmath>
@@ -22,11 +23,10 @@ struct Token {
     case TokenType::FUNC:
       return 4;
     case TokenType::OPERATION:
-      if (data == "+" || data == "-") {
+      if (data == "+" || data == "-")
         return 1;
-      } else if (data == "*" || data == "/") {
+      if (data == "*" || data == "/")
         return 2;
-      }
       return 3;
     default:
       return -1;
@@ -34,12 +34,13 @@ struct Token {
   }
 };
 
+template <template <typename...> typename ContainerType = Container,
+          template <typename...> typename StackType = Stack>
 class Calculator {
   std::string infix, postfix;
-  Container<Token> infix_cont, postfix_cont;
-  Stack<Token> oper;
-  Stack<double> nums;
-
+  ContainerType<Token> infix_cont, postfix_cont;
+  StackType<Token> oper;
+  StackType<double> nums;
   std::map<std::string, double> var_values;
 
   void infix_to_cont();
@@ -57,5 +58,7 @@ public:
   double Calc();
   double eval(std::string expr);
 };
+
+#include "../src/calculator.tpp"
 
 #endif

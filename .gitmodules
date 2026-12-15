@@ -1,0 +1,3 @@
+[submodule "thirdparty/mp2-lab5-list"]
+	path = thirdparty/mp2-lab5-list
+	url = https://github.com/Classicgreat/mp2-lab5-list.git

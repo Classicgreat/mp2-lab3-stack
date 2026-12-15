@@ -5,7 +5,7 @@
 using namespace std;
 
 int main() {
-  Calculator c;
+  Calculator<Container, LStack> c;
   std::string line;
   c.SetVar("x", 10);
   while (true) {
